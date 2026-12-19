@@ -73,12 +73,28 @@ struct ContentView: View {
                     .transition(.opacity)
                 }
             }
-            .blur(radius: viewModel.showDownloadSheet ? 6 : 0)
-            .animation(.easeInOut(duration: 0.18), value: viewModel.showDownloadSheet)
+            .blur(radius: (viewModel.showDownloadSheet || viewModel.showTerminalConfirmSheet) ? 6 : 0)
+            .animation(.easeInOut(duration: 0.18), value: viewModel.showDownloadSheet || viewModel.showTerminalConfirmSheet)
 
             if viewModel.showDownloadSheet {
                 DownloadSheetView(viewModel: viewModel)
                     .transition(.opacity)
+            }
+
+            if viewModel.showTerminalConfirmSheet {
+                TerminalLaunchSheetView(
+                    installerName: viewModel.selectedInstaller?.displayName ?? "macOS 설치 앱",
+                    diskName: viewModel.selectedDisk?.mediaName ?? "대상 디스크",
+                    onCancel: {
+                        withAnimation(.easeInOut(duration: 0.18)) {
+                            viewModel.showTerminalConfirmSheet = false
+                        }
+                    },
+                    onOpenTerminal: {
+                        Task { await viewModel.startCreation() }
+                    }
+                )
+                .transition(.opacity)
             }
 
             if viewModel.showSponsorModal {

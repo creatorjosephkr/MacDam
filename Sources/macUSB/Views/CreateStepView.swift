@@ -81,18 +81,6 @@ struct CreateStepView: View {
 
             Spacer(minLength: 0)
         }
-        .sheet(isPresented: $viewModel.showTerminalConfirmSheet) {
-            TerminalLaunchSheetView(
-                installerName: viewModel.selectedInstaller?.displayName ?? "macOS 설치 앱",
-                diskName: viewModel.selectedDisk?.mediaName ?? "대상 디스크",
-                onCancel: {
-                    viewModel.showTerminalConfirmSheet = false
-                },
-                onOpenTerminal: {
-                    Task { await viewModel.startCreation() }
-                }
-            )
-        }
     }
 
     private var summarySection: some View {
@@ -571,78 +559,116 @@ private struct FileCopyAnimationView: View {
     }
 }
 
-/// Modal explaining that Terminal will open for privileged `sudo createinstallmedia` execution.
-private struct TerminalLaunchSheetView: View {
+/// In-window modal explaining that Terminal will open for privileged `sudo createinstallmedia` execution.
+struct TerminalLaunchSheetView: View {
     let installerName: String
     let diskName: String
     let onCancel: () -> Void
     let onOpenTerminal: () -> Void
 
+    @State private var accumulatedOffset: CGSize = .zero
+    @State private var currentDrag: CGSize = .zero
+
     var body: some View {
-        VStack(spacing: 20) {
-            ZStack {
-                Circle()
-                    .fill(Color.accentColor.opacity(0.14))
-                    .frame(width: 68, height: 68)
-                Image(systemName: "terminal.fill")
-                    .font(.system(size: 32))
-                    .foregroundStyle(Color.accentColor)
-            }
-
-            Text("터미널에서 관리자 권한으로 진행합니다")
-                .font(.system(size: 22, weight: .bold))
-
-            Text("macOS 보안 정책(TCC) 때문에 이동식 USB에 부팅 정보를 안전하게 기록하려면 Apple 기본 터미널 앱을 통해 실행해야 합니다.")
-                .font(.system(size: 15))
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-
-            VStack(alignment: .leading, spacing: 10) {
-                Label("① 아래 [터미널 열기] 버튼을 누르면 터미널 창이 열립니다.", systemImage: "1.circle.fill")
-                Label("② 열린 터미널에 Mac 로그인 비밀번호를 입력하고 Enter를 누릅니다.", systemImage: "2.circle.fill")
-                Label("③ 진행률, 디스크 용량, 완료 안내는 MacDAM 창에 실시간 표시됩니다.", systemImage: "3.circle.fill")
-            }
-            .font(.system(size: 15))
-            .padding(16)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 12))
-
-            HStack(spacing: 6) {
-                Image(systemName: "apple.logo")
-                Text(installerName)
-                Text("→")
-                    .foregroundStyle(.secondary)
-                Image(systemName: "externaldrive.fill")
-                Text(diskName)
-            }
-            .font(.system(size: 14, weight: .semibold))
-            .foregroundStyle(.secondary)
-
-            HStack(spacing: 12) {
-                Button("취소") {
+        ZStack {
+            Color.black.opacity(0.28)
+                .ignoresSafeArea()
+                .onTapGesture {
                     onCancel()
                 }
-                .controlSize(.large)
-                .font(.system(size: 15, weight: .semibold))
-                .keyboardShortcut(.cancelAction)
 
-                Spacer()
-
-                Button {
-                    onOpenTerminal()
-                } label: {
-                    Label("터미널 열기", systemImage: "terminal")
-                        .font(.system(size: 17, weight: .bold))
-                        .padding(.horizontal, 18)
-                        .padding(.vertical, 8)
+            VStack(spacing: 20) {
+                ZStack {
+                    Circle()
+                        .fill(Color.accentColor.opacity(0.14))
+                        .frame(width: 68, height: 68)
+                    Image(systemName: "terminal.fill")
+                        .font(.system(size: 32))
+                        .foregroundStyle(Color.accentColor)
                 }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-                .keyboardShortcut(.defaultAction)
+
+                Text("터미널에서 관리자 권한으로 진행합니다")
+                    .font(.system(size: 22, weight: .bold))
+
+                Text("macOS 보안 정책(TCC) 때문에 이동식 USB에 부팅 정보를 안전하게 기록하려면 Apple 기본 터미널 앱을 통해 실행해야 합니다.")
+                    .font(.system(size: 15))
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                VStack(alignment: .leading, spacing: 10) {
+                    Label("① 아래 [터미널 열기] 버튼을 누르면 터미널 창이 열립니다.", systemImage: "1.circle.fill")
+                    Label("② 열린 터미널에 Mac 로그인 비밀번호를 입력하고 Enter를 누릅니다.", systemImage: "2.circle.fill")
+                    Label("③ 진행률, 디스크 용량, 완료 안내는 MacDAM 창에 실시간 표시됩니다.", systemImage: "3.circle.fill")
+                }
+                .font(.system(size: 15))
+                .padding(16)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 12))
+
+                HStack(spacing: 6) {
+                    Image(systemName: "apple.logo")
+                    Text(installerName)
+                    Text("→")
+                        .foregroundStyle(.secondary)
+                    Image(systemName: "externaldrive.fill")
+                    Text(diskName)
+                }
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(.secondary)
+
+                HStack(spacing: 12) {
+                    Button("취소") {
+                        onCancel()
+                    }
+                    .controlSize(.large)
+                    .font(.system(size: 15, weight: .semibold))
+                    .keyboardShortcut(.cancelAction)
+
+                    Spacer()
+
+                    Button {
+                        onOpenTerminal()
+                    } label: {
+                        Label("터미널 열기", systemImage: "terminal")
+                            .font(.system(size: 17, weight: .bold))
+                            .padding(.horizontal, 18)
+                            .padding(.vertical, 8)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
+                    .keyboardShortcut(.defaultAction)
+                }
             }
+            .padding(26)
+            .frame(width: 560)
+            .background(
+                RoundedRectangle(cornerRadius: 18)
+                    .fill(Color(nsColor: .textBackgroundColor))
+                    .shadow(color: Color.black.opacity(0.18), radius: 22, y: 10)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 18)
+                    .stroke(Color.secondary.opacity(0.22), lineWidth: 1)
+            )
+            .textSelection(.disabled)
+            .offset(
+                x: accumulatedOffset.width + currentDrag.width,
+                y: accumulatedOffset.height + currentDrag.height
+            )
+            .gesture(
+                DragGesture(minimumDistance: 4)
+                    .onChanged { value in
+                        currentDrag = value.translation
+                    }
+                    .onEnded { value in
+                        accumulatedOffset = CGSize(
+                            width: accumulatedOffset.width + value.translation.width,
+                            height: accumulatedOffset.height + value.translation.height
+                        )
+                        currentDrag = .zero
+                    }
+            )
         }
-        .padding(26)
-        .frame(width: 560)
     }
 }
