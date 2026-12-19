@@ -45,6 +45,7 @@ struct OSWallpaperCircleIcon: View {
     let title: String
     let version: String
     var size: CGFloat = 46
+    var showShadow: Bool = true
 
     var body: some View {
         Group {
@@ -58,7 +59,7 @@ struct OSWallpaperCircleIcon: View {
                         Circle()
                             .stroke(Color.black.opacity(0.10), lineWidth: 1)
                     )
-                    .shadow(color: Color.black.opacity(0.12), radius: 3, y: 1.5)
+                    .shadow(color: showShadow ? Color.black.opacity(0.12) : .clear, radius: showShadow ? 3 : 0, y: showShadow ? 1.5 : 0)
             } else {
                 ZStack {
                     Circle()

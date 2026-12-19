@@ -6,6 +6,16 @@ struct macUSBApp: App {
     @State private var viewModel = AppViewModel()
 
     init() {
+        // Prevent duplicate app instances: activate the already-running instance and exit.
+        if let bundleID = Bundle.main.bundleIdentifier {
+            let currentPID = NSRunningApplication.current.processIdentifier
+            let others = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID)
+                .filter { $0.processIdentifier != currentPID && !$0.isTerminated }
+            if let existing = others.first {
+                existing.activate(options: [.activateAllWindows, .activateIgnoringOtherApps])
+                exit(0)
+            }
+        }
         NSApplication.shared.setActivationPolicy(.regular)
     }
 

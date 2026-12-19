@@ -3,25 +3,40 @@ import macUSBCore
 
 struct DownloadSheetView: View {
     @Bindable var viewModel: AppViewModel
+    @State private var accumulatedOffset: CGSize = .zero
+    @State private var currentDrag: CGSize = .zero
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Apple 공식 macOS 설치 파일 다운로드")
-                        .font(.system(size: 22, weight: .bold))
-                    Text("softwareupdate 공식 카탈로그에서 전체 설치 파일을 내려받습니다.")
-                        .font(.system(size: 15))
-                        .foregroundStyle(.secondary)
+        ZStack {
+            Color.black.opacity(0.28)
+                .ignoresSafeArea()
+                .onTapGesture {
+                    if !viewModel.isDownloading {
+                        withAnimation(.easeInOut(duration: 0.18)) {
+                            viewModel.showDownloadSheet = false
+                        }
+                    }
                 }
-                Spacer()
-                Button("닫기") {
-                    viewModel.showDownloadSheet = false
+
+            VStack(alignment: .leading, spacing: 16) {
+                HStack {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Apple 공식 macOS 설치 파일 다운로드")
+                            .font(.system(size: 22, weight: .bold))
+                        Text("softwareupdate 공식 카탈로그에서 전체 설치 파일을 내려받습니다.")
+                            .font(.system(size: 15))
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Button("닫기") {
+                        withAnimation(.easeInOut(duration: 0.18)) {
+                            viewModel.showDownloadSheet = false
+                        }
+                    }
+                    .controlSize(.large)
+                    .font(.system(size: 15, weight: .semibold))
+                    .disabled(viewModel.isDownloading)
                 }
-                .controlSize(.large)
-                .font(.system(size: 15, weight: .semibold))
-                .disabled(viewModel.isDownloading)
-            }
 
             // Save folder selector
             VStack(alignment: .leading, spacing: 8) {
@@ -195,7 +210,8 @@ struct DownloadSheetView: View {
                                 OSWallpaperCircleIcon(
                                     title: item.title,
                                     version: item.version,
-                                    size: 40
+                                    size: 40,
+                                    showShadow: false
                                 )
 
                                 VStack(alignment: .leading, spacing: 4) {
@@ -238,7 +254,34 @@ struct DownloadSheetView: View {
             }
         }
         .padding(24)
-        .frame(width: 820, height: 680)
+        .frame(width: 820, height: 640)
+        .background(
+            RoundedRectangle(cornerRadius: 18)
+                .fill(Color(nsColor: .textBackgroundColor))
+                .shadow(color: Color.black.opacity(0.18), radius: 22, y: 10)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 18)
+                .stroke(Color.secondary.opacity(0.22), lineWidth: 1)
+        )
+        .offset(
+            x: accumulatedOffset.width + currentDrag.width,
+            y: accumulatedOffset.height + currentDrag.height
+        )
+        .gesture(
+            DragGesture(minimumDistance: 4)
+                .onChanged { value in
+                    currentDrag = value.translation
+                }
+                .onEnded { value in
+                    accumulatedOffset = CGSize(
+                        width: accumulatedOffset.width + value.translation.width,
+                        height: accumulatedOffset.height + value.translation.height
+                    )
+                    currentDrag = .zero
+                }
+        )
+        }
     }
 }
 

@@ -1,1 +1,24 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 24 24" fill="#969696"><g fill="none" stroke="#969696" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" color="currentColor"><path d="M13.66 21a4 4 0 0 1-1.868.923c-.387.077-.852.077-1.783.077s-1.397 0-1.784-.077a4 4 0 0 1-3.148-3.143C5 18.394 5 17.93 5 17v-5.5c0-1.886 0-2.828.587-3.414S7.118 7.5 9.007 7.5h2.004c1.888 0 2.833 0 3.42.586c.405.404.53.978.569 1.914m-1.5-2.5v-2c0-1.404 0-2.107-.337-2.611a2 2 0 0 0-.552-.552C12.107 2 11.404 2 10 2s-2.107 0-2.611.337a2 2 0 0 0-.552.552C6.5 3.393 6.5 4.096 6.5 5.5v2m3-3h1"/><path d="M11 16s1 0 2 2c0 0 3.177-5 6-6"/></g></svg>
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="Layer_1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" viewBox="0 0 512 512">
+  <!-- Generator: Adobe Illustrator 30.8.1, SVG Export Plug-In . SVG Version: 2.1.4 Build 1)  -->
+  <defs>
+    <style>
+      .st0 {
+        fill: none;
+        stroke: #969696;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-width: 32px;
+      }
+
+      .st1 {
+        opacity: .38;
+      }
+    </style>
+  </defs>
+  <image class="st1" width="64" height="64" transform="translate(109.9724 279.3917) rotate(-45) scale(3.4978)" xlink:href="data:image/png;base64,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"/>
+  <g>
+    <path class="st0" d="M426.56,333.35c-.95,15.05-5.87,29.57-14.26,42.1-4.68,7-11.69,14.01-25.73,28.06s-21.07,21.07-28.07,25.75c-28.7,19.23-66.17,19.26-94.9.08-6.98-4.66-13.98-11.66-28.01-25.69l-82.97-82.97c-28.45-28.45-42.66-42.66-42.65-60.35.02-17.69,14.26-31.93,42.75-60.43l30.23-30.23c28.48-28.48,42.74-42.74,60.43-42.75,12.2-.02,22.75,6.76,37.46,20.29M220.5,132.12l-30.17-30.17c-21.18-21.18-31.78-31.78-44.47-34.3-5.5-1.09-11.16-1.09-16.65,0-12.69,2.52-23.29,13.12-44.47,34.3s-31.78,31.78-34.3,44.47c-1.09,5.5-1.09,11.16,0,16.65,2.52,12.69,13.12,23.29,34.3,44.47l30.17,30.17M114.91,147.2l15.08-15.08"/>
+    <path class="st0" d="M242.68,271.16s21.05-3.48,49.06,35.13c0,0,49.46-116.3,105.4-147.17"/>
+  </g>
+</svg>

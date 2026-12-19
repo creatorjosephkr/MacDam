@@ -73,6 +73,13 @@ struct ContentView: View {
                     .transition(.opacity)
                 }
             }
+            .blur(radius: viewModel.showDownloadSheet ? 6 : 0)
+            .animation(.easeInOut(duration: 0.18), value: viewModel.showDownloadSheet)
+
+            if viewModel.showDownloadSheet {
+                DownloadSheetView(viewModel: viewModel)
+                    .transition(.opacity)
+            }
 
             if viewModel.showSponsorModal {
                 SponsorModalView {
@@ -165,9 +172,6 @@ struct ContentView: View {
             if !viewModel.showWelcome && viewModel.currentStep == .selectInstaller && !viewModel.isScanningInstallers {
                 Task { await viewModel.refreshInstallers() }
             }
-        }
-        .sheet(isPresented: $viewModel.showDownloadSheet) {
-            DownloadSheetView(viewModel: viewModel)
         }
     }
 
