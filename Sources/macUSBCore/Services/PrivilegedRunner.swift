@@ -78,8 +78,19 @@ public struct PrivilegedRunner: Sendable {
             .replacingOccurrences(of: "\\", with: "\\\\")
             .replacingOccurrences(of: "\"", with: "\\\"")
         let appleScriptSource = """
+        set wasRunning to application "Terminal" is running
         tell application "Terminal"
-            set newTab to do script "\(shellInvoke)"
+            if not wasRunning then
+                launch
+                delay 0.35
+                if (count of windows) > 0 then
+                    set newTab to do script "\(shellInvoke)" in window 1
+                else
+                    set newTab to do script "\(shellInvoke)"
+                end if
+            else
+                set newTab to do script "\(shellInvoke)"
+            end if
             activate
             return id of (first window whose tabs contains newTab)
         end tell
