@@ -429,82 +429,103 @@ private struct InstallerRowView: View {
 
     var body: some View {
         Button(action: onSelect) {
-            HStack(spacing: 14) {
-                OSWallpaperCircleIcon(
-                    title: app.displayName,
-                    version: app.version,
-                    size: 46
-                )
+            VStack(alignment: .leading, spacing: 10) {
+                // Top row: OS icon + title + all status badges on one single line
+                HStack(spacing: 14) {
+                    OSWallpaperCircleIcon(
+                        title: app.displayName,
+                        version: app.version,
+                        size: 46
+                    )
 
-                VStack(alignment: .leading, spacing: 5) {
-                    HStack(spacing: 8) {
-                        Text(app.displayName)
-                            .font(.system(size: 19, weight: .semibold))
-                            .foregroundStyle(.primary)
-                        if app.isAppleSiliconOnly {
-                            Text("Apple Silicon 전용 · Intel Mac 미지원")
-                                .font(.system(size: 12, weight: .bold))
-                                .foregroundStyle(.red)
-                                .padding(.horizontal, 8)
-                                .padding(.vertical, 2)
-                                .background(Color.red.opacity(0.12), in: Capsule())
-                        }
-                        if app.kind == .package {
-                            if isPackageAlreadyInstalled {
-                                Label("설치 됨", systemImage: "checkmark.circle.fill")
+                    VStack(alignment: .leading, spacing: 5) {
+                        HStack(spacing: 8) {
+                            Text(app.displayName)
+                                .font(.system(size: 19, weight: .semibold))
+                                .foregroundStyle(.primary)
+                                .lineLimit(1)
+
+                            if app.isAppleSiliconOnly {
+                                Text("Apple Silicon 전용 · Intel Mac 미지원")
                                     .font(.system(size: 12, weight: .bold))
-                                    .foregroundStyle(.green)
+                                    .foregroundStyle(.red)
+                                    .lineLimit(1)
+                                    .fixedSize(horizontal: true, vertical: false)
                                     .padding(.horizontal, 8)
-                                    .padding(.vertical, 2)
-                                    .background(Color.green.opacity(0.15), in: Capsule())
-                            } else {
-                                Text("앱 설치 필요")
-                                    .font(.system(size: 12, weight: .bold))
-                                    .foregroundStyle(.orange)
-                                    .padding(.horizontal, 8)
-                                    .padding(.vertical, 2)
-                                    .background(Color.orange.opacity(0.15), in: Capsule())
+                                    .padding(.vertical, 3)
+                                    .background(Color.red.opacity(0.12), in: Capsule())
                             }
 
-                            Text("설치 패키지 (.pkg)")
-                                .font(.system(size: 12, weight: .semibold))
-                                .foregroundStyle(.orange)
-                                .padding(.horizontal, 8)
-                                .padding(.vertical, 2)
-                                .background(Color.orange.opacity(0.15), in: Capsule())
+                            if app.kind == .package {
+                                if isPackageAlreadyInstalled {
+                                    Label("설치 됨", systemImage: "checkmark.circle.fill")
+                                        .font(.system(size: 12, weight: .bold))
+                                        .foregroundStyle(.green)
+                                        .lineLimit(1)
+                                        .fixedSize(horizontal: true, vertical: false)
+                                        .padding(.horizontal, 8)
+                                        .padding(.vertical, 3)
+                                        .background(Color.green.opacity(0.15), in: Capsule())
+                                } else {
+                                    Text("앱 설치 필요")
+                                        .font(.system(size: 12, weight: .bold))
+                                        .foregroundStyle(.orange)
+                                        .lineLimit(1)
+                                        .fixedSize(horizontal: true, vertical: false)
+                                        .padding(.horizontal, 8)
+                                        .padding(.vertical, 3)
+                                        .background(Color.orange.opacity(0.15), in: Capsule())
+                                }
+
+                                Text("설치 패키지 (.pkg)")
+                                    .font(.system(size: 12, weight: .semibold))
+                                    .foregroundStyle(.orange)
+                                    .lineLimit(1)
+                                    .fixedSize(horizontal: true, vertical: false)
+                                    .padding(.horizontal, 8)
+                                    .padding(.vertical, 3)
+                                    .background(Color.orange.opacity(0.15), in: Capsule())
+                            }
                         }
+
+                        HStack(spacing: 14) {
+                            Text("버전 \(app.version)")
+                            if let build = app.build {
+                                Text("빌드 \(build)")
+                            }
+                            Text("크기 \(app.formattedSize)")
+                            if app.isReadyForUSB {
+                                Text("권장 \(app.formattedRequiredDisk)+")
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        .font(.system(size: 15))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
                     }
-                    HStack(spacing: 14) {
-                        Text("버전 \(app.version)")
-                        if let build = app.build {
-                            Text("빌드 \(build)")
-                        }
-                        Text("크기 \(app.formattedSize)")
-                        if app.isReadyForUSB {
-                            Text("권장 \(app.formattedRequiredDisk)+")
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    .font(.system(size: 15))
-                    .foregroundStyle(.secondary)
+
+                    Spacer(minLength: 0)
+                }
+
+                // Bottom row: file path on left, action buttons & checkmark on right
+                HStack(spacing: 12) {
                     Text(app.url.path)
                         .font(.system(size: 13))
                         .foregroundStyle(.tertiary)
                         .lineLimit(1)
                         .truncationMode(.middle)
-                }
+                        .padding(.leading, 60)
 
-                Spacer()
+                    Spacer(minLength: 12)
 
-                HStack(spacing: 12) {
                     if app.kind == .package {
                         Button {
                             onOpenPackage()
                         } label: {
                             Text(isPackageAlreadyInstalled ? "다시 설치" : "설치 실행")
-                                .font(.system(size: 15, weight: .semibold))
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 10)
+                                .font(.system(size: 14, weight: .semibold))
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 6)
                         }
                         .controlSize(.large)
                     }
