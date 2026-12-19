@@ -115,30 +115,19 @@ public struct InstallerDownloader: Sendable {
         return String(text[range]).trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    /// Downloads the specified macOS installer.
-    /// - When `destinationDirectory` is `/Applications`, uses `softwareupdate --fetch-full-installer` to install `Install macOS *.app` directly.
-    /// - When `destinationDirectory` is a custom folder, fetches Apple's official `InstallAssistant.pkg` URL from `sucatalog` and downloads directly into that folder without touching `/Applications`.
+    /// Downloads Apple's official `InstallAssistant.pkg` directly into `destinationDirectory` via `curl`.
+    /// Never delegates to `softwareupdate --fetch-full-installer`, so cancelling or quitting the app
+    /// always stops the download immediately with zero background daemon leaks.
     public func downloadInstaller(
         item: AvailableInstaller,
         destinationDirectory: URL,
         onProgress: @escaping @Sendable (Double?, String) -> Void
     ) async throws -> DownloadResult {
-        let applicationsDir = URL(fileURLWithPath: "/Applications", isDirectory: true)
-        let isCustomDestination = destinationDirectory.standardizedFileURL.path != applicationsDir.standardizedFileURL.path
-
-        if isCustomDestination {
-            return try await downloadPackageDirectly(
-                item: item,
-                destinationDirectory: destinationDirectory,
-                onProgress: onProgress
-            )
-        } else {
-            return try await downloadViaSoftwareUpdate(
-                item: item,
-                applicationsDir: applicationsDir,
-                onProgress: onProgress
-            )
-        }
+        try await downloadPackageDirectly(
+            item: item,
+            destinationDirectory: destinationDirectory,
+            onProgress: onProgress
+        )
     }
 
     /// Direct download of Apple's official `InstallAssistant.pkg` into a user-selected folder.
@@ -171,6 +160,7 @@ public struct InstallerDownloader: Sendable {
         let safeTitle = item.title.replacingOccurrences(of: " ", with: "-")
         let destinationFile = destinationDirectory
             .appendingPathComponent("InstallAssistant-\(safeTitle)-\(item.version)-\(item.build).pkg")
+        let tempPartFile = destinationFile.appendingPathExtension("part")
 
         onProgress(0, "\(destinationFile.lastPathComponent) 직접 다운로드 중...")
 
@@ -181,7 +171,7 @@ public struct InstallerDownloader: Sendable {
         let monitorTask = Task.detached(priority: .utility) {
             while !stopMonitor.value && !Task.isCancelled {
                 if expectedBytes > 0,
-                   let attrs = try? FileManager.default.attributesOfItem(atPath: destinationFile.path),
+                   let attrs = try? FileManager.default.attributesOfItem(atPath: tempPartFile.path),
                    let written = (attrs[.size] as? NSNumber)?.int64Value,
                    written > 0 {
                     let ratio = min(Double(written) / Double(expectedBytes), 0.995)
@@ -202,8 +192,7 @@ public struct InstallerDownloader: Sendable {
                         "-sS",
                         "-L",
                         "--fail",
-                        "-C", "-",
-                        "-o", destinationFile.path,
+                        "-o", tempPartFile.path,
                         pkgURL.absoluteString
                     ]
 
@@ -215,7 +204,7 @@ public struct InstallerDownloader: Sendable {
                     try process.run()
                     process.waitUntilExit()
 
-                    if Task.isCancelled {
+                    if Task.isCancelled || processBox.wasCancelled {
                         throw CancellationError()
                     }
                     if process.terminationStatus != 0 {
@@ -234,13 +223,38 @@ public struct InstallerDownloader: Sendable {
         } catch {
             stopMonitor.value = true
             await monitorTask.value
+            // Automatically remove partial/corrupted leftover file on error or cancellation.
+            try? FileManager.default.removeItem(at: tempPartFile)
             throw error
         }
 
         stopMonitor.value = true
         await monitorTask.value
 
+        if fm.fileExists(atPath: destinationFile.path) {
+            try fm.removeItem(at: destinationFile)
+        }
+        try fm.moveItem(at: tempPartFile, to: destinationFile)
+
         return .package(url: destinationFile)
+    }
+
+    /// Removes any leftover `.pkg.part` temporary download files inside `directory`.
+    public static func cleanupPartialDownloads(in directory: URL) -> Int {
+        let fm = FileManager.default
+        guard let items = try? fm.contentsOfDirectory(
+            at: directory,
+            includingPropertiesForKeys: nil,
+            options: [.skipsHiddenFiles]
+        ) else { return 0 }
+
+        var removed = 0
+        for item in items where item.lastPathComponent.hasPrefix("InstallAssistant-") && item.pathExtension == "part" {
+            if (try? fm.removeItem(at: item)) != nil {
+                removed += 1
+            }
+        }
+        return removed
     }
 
     private func resolveInstallAssistantURL(version: String, build: String) async throws -> URL {
@@ -333,7 +347,7 @@ public struct InstallerDownloader: Sendable {
                 process.waitUntilExit()
                 handle.readabilityHandler = nil
 
-                if Task.isCancelled {
+                if Task.isCancelled || processBox.wasCancelled {
                     throw CancellationError()
                 }
                 if process.terminationStatus != 0 {
@@ -439,15 +453,27 @@ private final class ManagedBool: @unchecked Sendable {
 private final class ProcessBox: @unchecked Sendable {
     private let lock = NSLock()
     private var process: Process?
+    private var cancelled = false
+
+    var wasCancelled: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return cancelled
+    }
 
     func set(_ process: Process) {
         lock.lock()
         self.process = process
+        let shouldTerminate = cancelled
         lock.unlock()
+        if shouldTerminate && process.isRunning {
+            process.terminate()
+        }
     }
 
     func terminate() {
         lock.lock()
+        cancelled = true
         let current = process
         lock.unlock()
         if let current, current.isRunning {

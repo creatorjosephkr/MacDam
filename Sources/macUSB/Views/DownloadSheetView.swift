@@ -73,11 +73,9 @@ struct DownloadSheetView: View {
                     .disabled(viewModel.isDownloading)
                 }
 
-                if viewModel.isCustomDownloadDirectory {
-                    Text("선택한 폴더에 Apple 공식 InstallAssistant.pkg 파일을 직접 다운로드합니다. (/Applications 용량을 사용하지 않습니다)")
-                        .font(.system(size: 14))
-                        .foregroundStyle(.secondary)
-                }
+                Text("선택한 폴더에 Apple 공식 InstallAssistant.pkg 파일을 직접 다운로드합니다. 취소·종료 시 임시 파일은 자동 삭제됩니다.")
+                    .font(.system(size: 13.5))
+                    .foregroundStyle(.secondary)
             }
             .padding(12)
             .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 10))

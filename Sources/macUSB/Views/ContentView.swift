@@ -173,6 +173,9 @@ struct ContentView: View {
                 Task { await viewModel.refreshInstallers() }
             }
         }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in
+            viewModel.cleanupActiveDownloadOnTermination()
+        }
     }
 
     private var footerBar: some View {

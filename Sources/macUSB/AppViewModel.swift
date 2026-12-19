@@ -235,6 +235,11 @@ final class AppViewModel {
     }
 
     func refreshAll() async {
+        // Clean up any leftover `.pkg.part` files from crashes or force-quits
+        _ = InstallerDownloader.cleanupPartialDownloads(in: Self.defaultApplicationsDir)
+        if isCustomDownloadDirectory {
+            _ = InstallerDownloader.cleanupPartialDownloads(in: downloadDirectory)
+        }
         await refreshInstallers()
         await refreshDisks()
         await checkForAppUpdateIfNeeded()
@@ -538,10 +543,19 @@ final class AppViewModel {
     func cancelDownload() {
         downloadTask?.cancel()
         downloadTask = nil
+        let removed = InstallerDownloader.cleanupPartialDownloads(in: downloadDirectory)
         isDownloading = false
         downloadingVersion = nil
         downloadProgress = nil
-        downloadStatusText = "다운로드가 취소되었습니다."
+        downloadStatusText = removed > 0
+            ? "다운로드가 취소되었으며 임시 파일 \(removed)개를 정리했습니다."
+            : "다운로드가 취소되었습니다."
+    }
+
+    func cleanupActiveDownloadOnTermination() {
+        downloadTask?.cancel()
+        downloadTask = nil
+        _ = InstallerDownloader.cleanupPartialDownloads(in: downloadDirectory)
     }
 
     func revealDownloadedPackage() {
