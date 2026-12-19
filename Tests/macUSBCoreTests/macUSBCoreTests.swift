@@ -127,4 +127,12 @@ final class macUSBCoreTests: XCTestCase {
         XCTAssertEqual(aux.version, "15.7.9")
         XCTAssertEqual(aux.build, "24G830")
     }
+
+    func testUpdateVersionComparison() {
+        XCTAssertEqual(UpdateChecker.normalizeVersion("v1.2.3"), "1.2.3")
+        XCTAssertTrue(UpdateChecker.isNewerVersion(latest: "v1.0.1", current: "1.0.0"))
+        XCTAssertTrue(UpdateChecker.isNewerVersion(latest: "1.2", current: "1.1.9"))
+        XCTAssertFalse(UpdateChecker.isNewerVersion(latest: "v1.0.0", current: "1.0.0"))
+        XCTAssertFalse(UpdateChecker.isNewerVersion(latest: "0.9.9", current: "1.0.0"))
+    }
 }

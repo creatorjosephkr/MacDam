@@ -10,6 +10,7 @@ final class AppViewModel {
     var showWelcome: Bool = true
     var showSponsorModal: Bool = false
     var showPrivacyModal: Bool = false
+    var availableUpdate: AppReleaseInfo?
     var currentStep: WizardStep = .selectInstaller
 
     // Step 1: Installers
@@ -188,6 +189,8 @@ final class AppViewModel {
     private let parser = CreateMediaParser()
     private let runner = PrivilegedRunner()
     private let sleepPreventer = SleepPreventer()
+    private let updateChecker = UpdateChecker()
+    private var hasCheckedForUpdate = false
     private var timerTask: Task<Void, Never>?
     private var diskMonitorTask: Task<Void, Never>?
     private var downloadTask: Task<Void, Never>?
@@ -214,9 +217,27 @@ final class AppViewModel {
         return disk.eligibility(for: installer).isSelectable && disk.preferredMountPoint != nil
     }
 
+    func checkForAppUpdateIfNeeded() async {
+        guard !hasCheckedForUpdate else { return }
+        hasCheckedForUpdate = true
+        if let update = await updateChecker.checkForUpdate() {
+            withAnimation(.easeInOut(duration: 0.2)) {
+                availableUpdate = update
+            }
+        }
+    }
+
+    func openUpdateAndQuit(_ release: AppReleaseInfo) {
+        NSWorkspace.shared.open(release.releaseURL)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+            NSApplication.shared.terminate(nil)
+        }
+    }
+
     func refreshAll() async {
         await refreshInstallers()
         await refreshDisks()
+        await checkForAppUpdateIfNeeded()
     }
 
     func deleteInstaller(_ app: InstallerApp) {

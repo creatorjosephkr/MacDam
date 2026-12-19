@@ -91,6 +91,22 @@ struct ContentView: View {
                 }
                 .transition(.opacity)
             }
+
+            if let update = viewModel.availableUpdate {
+                UpdateModalView(
+                    release: update,
+                    currentVersion: UpdateChecker.currentAppVersion,
+                    onLater: {
+                        withAnimation(.easeInOut(duration: 0.18)) {
+                            viewModel.availableUpdate = nil
+                        }
+                    },
+                    onDownloadAndQuit: {
+                        viewModel.openUpdateAndQuit(update)
+                    }
+                )
+                .transition(.opacity)
+            }
         }
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
