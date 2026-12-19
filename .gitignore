@@ -1,0 +1,16 @@
+# macOS build artifacts & binaries
+.build/
+dist/
+*.dmg
+*.pkg
+*.log
+
+# Xcode / SwiftPM user state
+.swiftpm/
+xcuserdata/
+*.xcworkspace/xcshareddata/
+*.xcodeproj/project.xcworkspace/
+
+# macOS metadata
+.DS_Store
+._*
