@@ -1,3 +1,7 @@
+<img width="1052" height="924" alt="image" src="https://github.com/user-attachments/assets/fab1c2ff-8b38-4c73-92d8-fbd769b466a1" />
+
+<img width="1052" height="924" alt="image" src="https://github.com/user-attachments/assets/83cfc997-2537-4274-8868-5fdc0ebb26a9" />
+
 # 맥담 (MacDam)
 
 > **macOS 전용 앱** — 이 프로그램은 **macOS (14.0 Sonoma 이상)** 전용이며 Windows·Linux에서는 동작하지 않습니다.
