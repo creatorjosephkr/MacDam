@@ -2,7 +2,44 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-VERSION="${1:-1.0.0}"
+VERSION="1.1.0"
+SIGN_IDENTITY="${SIGN_IDENTITY:-}"
+NOTARY_PROFILE="${NOTARY_PROFILE:-}"
+ADHOC=0
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --version)
+            VERSION="$2"
+            shift 2
+            ;;
+        --sign-identity)
+            SIGN_IDENTITY="$2"
+            shift 2
+            ;;
+        --notary-profile)
+            NOTARY_PROFILE="$2"
+            shift 2
+            ;;
+        --adhoc)
+            ADHOC=1
+            shift
+            ;;
+        -*)
+            echo "Unknown option: $1" >&2
+            exit 1
+            ;;
+        *)
+            VERSION="$1"
+            shift
+            ;;
+    esac
+done
+
+if [[ "$ADHOC" -eq 0 && -z "$SIGN_IDENTITY" ]]; then
+    SIGN_IDENTITY="$(security find-identity -v -p codesigning 2>/dev/null | sed -n 's/.*"\(Developer ID Application:[^"]*\)".*/\1/p' | head -n 1 || true)"
+fi
+
 BG_PATH="$ROOT_DIR/Resources/dmg-background.png"
 DIST_DIR="$ROOT_DIR/dist"
 
@@ -26,7 +63,14 @@ make_dmg() {
     rm -rf "$STAGE_DIR" "$RW_DMG" "$DMG_OUT"
     mkdir -p "$STAGE_DIR/.background"
 
-    "$ROOT_DIR/scripts/build-app.sh" --arch "$ARCH" --version "$VERSION" --out "$STAGE_DIR/MacDam.app"
+    local SIGN_ARGS=()
+    if [[ "$ADHOC" -eq 1 ]]; then
+        SIGN_ARGS+=(--adhoc)
+    elif [[ -n "$SIGN_IDENTITY" ]]; then
+        SIGN_ARGS+=(--sign-identity "$SIGN_IDENTITY")
+    fi
+
+    "$ROOT_DIR/scripts/build-app.sh" --arch "$ARCH" --version "$VERSION" --out "$STAGE_DIR/MacDam.app" "${SIGN_ARGS[@]}"
     ln -s /Applications "$STAGE_DIR/Applications"
     cp "$BG_PATH" "$STAGE_DIR/.background/background.png"
 
@@ -77,6 +121,25 @@ APPLESCRIPT
     echo "==> Compressing final DMG: $DMG_OUT"
     hdiutil convert "$RW_DMG" -format UDZO -imagekey zlib-level=9 -o "$DMG_OUT" >/dev/null
     rm -rf "$STAGE_DIR" "$RW_DMG"
+
+    if [[ "$ADHOC" -eq 0 && -n "$SIGN_IDENTITY" ]]; then
+        echo "==> Signing DMG: $DMG_OUT"
+        codesign --force --timestamp --sign "$SIGN_IDENTITY" "$DMG_OUT"
+        codesign --verify --verbose=2 "$DMG_OUT"
+
+        if [[ -n "$NOTARY_PROFILE" ]]; then
+            echo "==> Notarizing DMG with profile '$NOTARY_PROFILE'..."
+            xcrun notarytool submit "$DMG_OUT" \
+                --keychain-profile "$NOTARY_PROFILE" \
+                --wait
+            echo "==> Stapling notarization ticket: $DMG_OUT"
+            xcrun stapler staple "$DMG_OUT"
+            xcrun stapler validate "$DMG_OUT"
+            spctl --assess --type open --context context:primary-signature -v "$DMG_OUT" || true
+        else
+            echo "==> Skipping notarization (set NOTARY_PROFILE or pass --notary-profile <name> to notarize & staple)"
+        fi
+    fi
 
     ls -lh "$DMG_OUT"
 }

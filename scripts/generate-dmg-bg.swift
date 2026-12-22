@@ -86,7 +86,7 @@ func drawText(_ text: String, rect: CGRect, font: NSFont, color: NSColor, alignm
 
 // Header Title & Purpose
 drawText(
-    "맥담 (MacDam)  v1.0.0",
+    "맥담 (MacDam)  v1.1.0",
     rect: CGRect(x: 40, y: height - 70, width: width - 80, height: 32),
     font: NSFont.systemFont(ofSize: 24, weight: .bold),
     color: .white
@@ -143,24 +143,17 @@ drawText(
     alignment: .left
 )
 drawText(
-    "② 처음 실행 차단 시:  개발자 미등록 앱이라 경고가 표시될 수 있습니다.",
+    "② Apple 공증 완료:  Developer ID 서명 및 Apple 공증(Notarization)이 완료되어 별도 우회 없이 바로 실행할 수 있습니다.",
     rect: CGRect(x: 48, y: 63, width: width - 96, height: 20),
     font: NSFont.systemFont(ofSize: 12.5, weight: .semibold),
-    color: NSColor(red: 1.0, green: 0.87, blue: 0.56, alpha: 1.0),
+    color: NSColor(red: 0.56, green: 1.0, blue: 0.72, alpha: 1.0),
     alignment: .left
 )
 drawText(
-    "    시스템 설정 → 개인정보 보호 및 보안 → '확인 없이 열기'를 누르거나,  터미널에서 아래 명령어를 실행하세요:",
-    rect: CGRect(x: 48, y: 46, width: width - 96, height: 18),
+    "    ※ 처음 실행 시 설치 디스크 생성 및 외장 볼륨 접근 권한 요청이 표시되면 '허용'을 선택해 주세요.",
+    rect: CGRect(x: 48, y: 42, width: width - 96, height: 18),
     font: NSFont.systemFont(ofSize: 11.5, weight: .regular),
     color: NSColor(white: 1.0, alpha: 0.86),
-    alignment: .left
-)
-drawText(
-    "    xattr -cr /Applications/MacDam.app",
-    rect: CGRect(x: 48, y: 27, width: width - 96, height: 18),
-    font: NSFont.monospacedSystemFont(ofSize: 11.5, weight: .bold),
-    color: NSColor(red: 0.56, green: 1.0, blue: 0.72, alpha: 1.0),
     alignment: .left
 )
 

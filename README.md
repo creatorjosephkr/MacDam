@@ -10,14 +10,14 @@
 
 ---
 
-## 다운로드 (v1.0.0)
+## 다운로드 (v1.1.0)
 
 GitHub [Releases](https://github.com/creatorjosephkr/MacDam/releases) 페이지에서 사용 중인 Mac 칩에 맞는 파일을 받으세요.
 
 | 파일명 | 대상 기기 |
 | :--- | :--- |
-| `MacDam-1.0.0-macOS-ARM.dmg` | Apple Silicon Mac (M1 / M2 / M3 / M4 이상) |
-| `MacDam-1.0.0-macOS-intel.dmg` | Intel Mac |
+| `MacDam-1.1.0-macOS-ARM.dmg` | Apple Silicon Mac (M1 / M2 / M3 / M4 이상) |
+| `MacDam-1.1.0-macOS-intel.dmg` | Intel Mac |
 
 > **참고 (한국어 별명 표시):** macOS 언어 설정이 한국어이면 Finder·Dock에 앱 이름이 **맥담**으로 표시됩니다. (영어 환경에서는 **MacDam**)
 
@@ -50,20 +50,13 @@ GitHub [Releases](https://github.com/creatorjosephkr/MacDam/releases) 페이지�
 
 ---
 
-## 설치 및 첫 실행 방법 (개발자 미등록 앱)
+## 설치 및 실행 방법
 
-이 앱은 **Apple Developer Program 미등록 개인 개발자**가 제작한 무료 오픈소스 앱이므로, 공증(Notarization)이 되어 있지 않습니다.  
-처음 실행할 때 macOS 보안 경고가 표시되면 아래 방법 중 하나로 허용해 주세요.
+이 앱은 **Apple Developer ID 서명 및 공증(Notarization)**이 완료된 앱입니다.
 
-### 방법 1 — 시스템 설정에서 허용
-1. `MacDam.app`을 `Applications` 폴더로 드래그해 설치합니다.
-2. 앱을 한 번 실행해 경고 창을 닫습니다.
-3. **시스템 설정 → 개인정보 보호 및 보안** 하단에서 **확인 없이 열기**를 클릭합니다.
-
-### 방법 2 — 터미널 명령어로 격리 속성 제거
-```bash
-xattr -cr /Applications/MacDam.app
-```
+1. 다운로드한 DMG 파일을 열고 `MacDam.app`을 `Applications` 폴더로 드래그해 설치합니다.
+2. 별도의 보안 우회 설정 없이 바로 실행할 수 있습니다.
+3. 처음 실행 시 **자동화(Terminal)** 및 **외장 볼륨 접근 권한** 요청이 표시되면 **허용**을 선택해 주세요.
 
 ---
 
@@ -72,7 +65,7 @@ xattr -cr /Applications/MacDam.app
 ```bash
 chmod +x scripts/build-app.sh scripts/build-dmgs.sh
 ./scripts/build-app.sh        # 현재 Mac 아키텍처용 앱 빌드
-./scripts/build-dmgs.sh 1.0.0 # ARM / Intel DMG 동시 생성
+./scripts/build-dmgs.sh 1.1.0 # ARM / Intel DMG 동시 생성 (공증 포함 시 NOTARY_PROFILE=<프로필명>)
 ```
 
 ---

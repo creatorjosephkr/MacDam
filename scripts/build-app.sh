@@ -5,9 +5,12 @@ ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 APP_NAME="macUSB"
 DISPLAY_NAME="MacDam"
 KOREAN_NAME="맥담"
-VERSION="1.0.0"
+VERSION="1.1.0"
 ARCH=""
 APP_BUNDLE="$ROOT_DIR/dist/${APP_NAME}.app"
+ENTITLEMENTS="$ROOT_DIR/Resources/MacDam.entitlements"
+SIGN_IDENTITY="${SIGN_IDENTITY:-}"
+ADHOC=0
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -22,6 +25,14 @@ while [[ $# -gt 0 ]]; do
         --version)
             VERSION="$2"
             shift 2
+            ;;
+        --sign-identity)
+            SIGN_IDENTITY="$2"
+            shift 2
+            ;;
+        --adhoc)
+            ADHOC=1
+            shift
             ;;
         *)
             echo "Unknown option: $1" >&2
@@ -120,7 +131,28 @@ cat > "$APP_BUNDLE/Contents/Info.plist" << PLIST
 </plist>
 PLIST
 
-# Ad-hoc sign so unsigned builds launch cleanly after Gatekeeper approval (no broken linker signature)
 xattr -cr "$APP_BUNDLE" 2>/dev/null || true
-codesign --force --deep --sign - "$APP_BUNDLE"
+
+if [[ "$ADHOC" -eq 0 && -z "$SIGN_IDENTITY" ]]; then
+    SIGN_IDENTITY="$(security find-identity -v -p codesigning 2>/dev/null | sed -n 's/.*"\(Developer ID Application:[^"]*\)".*/\1/p' | head -n 1 || true)"
+fi
+
+if [[ "$ADHOC" -eq 0 && -n "$SIGN_IDENTITY" ]]; then
+    if [[ ! -f "$ENTITLEMENTS" ]]; then
+        echo "Entitlements file not found at $ENTITLEMENTS" >&2
+        exit 1
+    fi
+    codesign --force \
+        --options runtime \
+        --timestamp \
+        --entitlements "$ENTITLEMENTS" \
+        --sign "$SIGN_IDENTITY" \
+        "$APP_BUNDLE"
+    codesign --verify --deep --strict --verbose=2 "$APP_BUNDLE"
+    echo "Signed with Developer ID: $SIGN_IDENTITY"
+else
+    codesign --force --sign - "$APP_BUNDLE"
+    echo "Signed ad-hoc (no Developer ID identity used)"
+fi
+
 echo "Built: $APP_BUNDLE (arch: ${ARCH:-host}, version: $VERSION)"

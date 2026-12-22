@@ -33,7 +33,7 @@ public struct UpdateChecker: Sendable {
         if let info, !info.isEmpty {
             return normalizeVersion(info)
         }
-        return "1.0.0"
+        return "1.1.0"
     }
 
     /// Strips a leading `v`/`V` and surrounding whitespace from a version tag (e.g. `"v1.2.0"` -> `"1.2.0"`).
